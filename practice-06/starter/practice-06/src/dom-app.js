@@ -41,6 +41,17 @@ export function createDomView(root = document) {
     resetData: required(root, "#reset-data"),
   };
   let configuredFilters = {};
+  let mutationPending = false;
+
+  function updateMutationControls() {
+    const buttons = [
+      nodes.formSubmit,
+      nodes.cancelEdit,
+      nodes.resetData,
+      ...nodes.list.querySelectorAll("button[data-action]"),
+    ];
+    for (const button of buttons) button.disabled = mutationPending;
+  }
 
   function readFilters() {
     const filters = {};
@@ -124,6 +135,7 @@ export function createDomView(root = document) {
 
     setTasks(tasks, categories) {
       renderTaskList(nodes.list, tasks, categories);
+      updateMutationControls();
     },
 
     setTotal(value) {
@@ -141,7 +153,10 @@ export function createDomView(root = document) {
       nodes.listState.dataset.kind = kind;
       nodes.stateMessage.textContent = message || defaults[kind] || "";
       nodes.retry.hidden = kind !== "error";
-      nodes.list.hidden = kind !== "ready";
+      // При повторной загрузке или временной ошибке сохраняем предыдущие карточки.
+      // Пустой результат скрывает список, а первая ошибка не показывает пустой контейнер.
+      nodes.list.hidden = kind === "empty"
+        || ((kind === "loading" || kind === "error") && nodes.list.children.length === 0);
     },
 
     setFormTask(task) {
@@ -169,9 +184,8 @@ export function createDomView(root = document) {
     },
 
     setMutationPending(pending) {
-      for (const node of [nodes.formSubmit, nodes.cancelEdit, nodes.resetData, ...nodes.list.querySelectorAll("button[data-action]")]) {
-        node.disabled = pending;
-      }
+      mutationPending = Boolean(pending);
+      updateMutationControls();
     },
 
     notify(message = "", tone = "") {

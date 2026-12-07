@@ -1,4 +1,5 @@
-export const variantNumber = null;
+// Индивидуальный вариант из предыдущих практик: вариант 4.
+export const variantNumber = 4;
 
 const FILTERS_BY_VARIANT = Object.freeze({
   1: Object.freeze({ completed: false }),
